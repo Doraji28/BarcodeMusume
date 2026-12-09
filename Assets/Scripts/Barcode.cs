@@ -4,9 +4,14 @@ using System.Threading;
 using UnityEngine;
 using UnityEngine.Android;
 
-public class Barcode : MonoBehaviour
+public class Barcode : Singleton<Barcode>
 {
     private CancellationTokenSource cancelToken;
+
+    protected override void Awake()
+    {
+        base.Awake();
+    }
 
     public async void ScanStart(CancellationToken token)
     {
