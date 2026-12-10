@@ -20,17 +20,13 @@ public class MusumeParts : MonoBehaviour
 
     [Header("입력 관련")]
     [SerializeField] private bool isTouchInput = true; // 터치 입력 여부
-    private void Start()
-    {
-        GetRandomMusume(); // 무작위 딸래미 생성
-    }
     public void Update()
     {
-        if (!isTouchInput) return;
-        if(TouchScreen())
-        {
-            GetRandomMusume(); // 무작위 딸래미 생성
-        }
+        //if (!isTouchInput) return;
+        //if(TouchScreen())
+        //{
+        //    GetRandomMusume(); // 무작위 딸래미 생성
+        //}
     }
     
     private bool TouchScreen() //임시 코드

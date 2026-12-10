@@ -51,8 +51,9 @@ public class Barcode : Singleton<Barcode>
     private void OffCamera()
     {
     }
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
         TokenClear();
     }
 }
