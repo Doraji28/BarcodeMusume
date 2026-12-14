@@ -20,7 +20,7 @@
                 {
                     "name": "",
                     "id": "16a29575-5ab5-4fd2-b00f-8df153c9cfcd",
-                    "path": "<Touchscreen>/primaryTouch/indirectTouch",
+                    "path": "<Touchscreen>/primaryTouch/press",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

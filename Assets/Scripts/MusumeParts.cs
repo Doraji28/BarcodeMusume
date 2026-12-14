@@ -18,44 +18,106 @@ public class MusumeParts : MonoBehaviour
     [SerializeField] private Sprite[] clothes; //옷
     [SerializeField] private Sprite[] eyes; //눈
 
+    [Header("눈 색상 (눈 그림이 어두워서 곱하기 대신 다시 칠하기)")]
+    [SerializeField] private bool recolorEyes = true;
+    [SerializeField, Range(0f, 1f)] private float eyesDarkest = 0.6f; // 눈에서 가장 어두운 부분의 밝기 (1이면 단색)
+
     [Header("입력 관련")]
     [SerializeField] private bool isTouchInput = true; // 터치 입력 여부
-    public void Update()
-    {
-        //if (!isTouchInput) return;
-        //if(TouchScreen())
-        //{
-        //    GetRandomMusume(); // 무작위 딸래미 생성
-        //}
-    }
-    
-    private bool TouchScreen() //임시 코드
-    {
-        // 모바일 화면 터치 (이번 프레임에 새로 눌림)
-        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
-        {
-            Debug.Log("입력 감지됨 -> GetRandomMusume 호출");
-            return true;
-        }
+    [SerializeField] private InputActionReference touchAction; // InputActions > Click > TouchScreen 연결
 
-        // 에디터/PC 마우스 좌클릭 테스트 (이번 프레임에 새로 눌림)
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            Debug.Log("입력 감지됨 -> GetRandomMusume 호출");
-            return true;
-        }
-        return false;
+    public bool HasGenes { get; private set; }      // 외형이 정해졌는지
+    public bool IsFromBarcode { get; private set; } // 바코드로 정해진 외형인지 (이때는 터치로 안 바뀜)
+    public MusumeGenes Genes { get; private set; }
+
+    private Sprite recoloredEyes; // 다시 칠한 눈 (바뀔 때마다 이전 것은 지운다)
+
+    private void OnEnable()
+    {
+        if (touchAction == null) return;
+        touchAction.action.performed += OnTouchPerformed;
+        touchAction.action.Enable();
     }
 
-    public void GetRandomMusume() // 무작위 딸래미 생성. (이미지 붙이기)
+    private void OnDisable()
     {
+        if (touchAction == null) return;
+        touchAction.action.performed -= OnTouchPerformed;
+        touchAction.action.Disable();
+    }
+
+    private void OnTouchPerformed(InputAction.CallbackContext context) // 화면 터치 / 마우스 클릭
+    {
+        if (!isTouchInput || IsFromBarcode) return; // 바코드 딸래미는 모습이 고정
+        Debug.Log($"입력 감지됨({context.control.device.displayName}) -> GetRandomMusume 호출");
+        GetRandomMusume(); // 무작위 딸래미 생성
+    }
+
+    public void GetRandomMusume() // 무작위 딸래미 생성 (테스트용: 임의의 바코드 번호로 만든다)
+    {
+        string randomCode = Random.Range(0, 1000000).ToString("D6") + Random.Range(0, 10000000).ToString("D7");
+        ApplyGenes(MusumeGenes.FromBarcode(randomCode), false);
+        Debug.Log($"랜덤 딸래미 생성: {LookKey(Genes)}");
+    }
+
+    public void ApplyGenes(MusumeGenes genes, bool fromBarcode) // 바코드 유전자로 모양 + 색상 적용
+    {
+        if (genes == null) return;
+        Genes = genes;
+        HasGenes = true;
+        IsFromBarcode = fromBarcode;
+
         PartsApply(
-            GetRandomIndex(hair),
-            GetRandomIndex(leaf),
-            GetRandomIndex(clothes),
-            GetRandomIndex(eyes)
+            MusumeGenes.PickIndex(genes.hairShape, Count(hair)),
+            MusumeGenes.PickIndex(genes.leafShape, Count(leaf)),
+            MusumeGenes.PickIndex(genes.clothesShape, Count(clothes)),
+            MusumeGenes.PickIndex(genes.eyesShape, Count(eyes))
         );
-        Debug.Log($"랜덤 딸래미 생성: 머리:{GetRandomIndex(hair)}, 이파리:{GetRandomIndex(leaf)}, 옷:{GetRandomIndex(clothes)}, 눈:{GetRandomIndex(eyes)}");
+
+        // 색상: 스프라이트 색에 곱해지므로 원본 파츠가 흰색/회색일수록 정확한 색이 나온다
+        ColorApply(hairRenderer, genes.hairColor);
+        ColorApply(leafRenderer, genes.leafColor);
+        ColorApply(clothesRenderer, genes.clothesColor);
+        EyesColorApply(genes.eyesColor);
+        ColorApply(headRenderer, genes.skinColor);
+        ColorApply(bodyRenderer, genes.skinColor);
+    }
+
+    public string LookKey(MusumeGenes genes) // 겉모습 비교용 키 (같으면 같은 모습)
+    {
+        return genes == null ? "" : genes.LookKey(Count(hair), Count(eyes), Count(clothes), Count(leaf));
+    }
+
+    private static int Count(Sprite[] parts) => parts == null ? 0 : parts.Length;
+
+    private void EyesColorApply(Color color) // 눈: 명암은 살리고 지정한 색 밝기로 다시 칠한다
+    {
+        if (eyesRenderer == null) return;
+
+        SpriteRecolor.Release(recoloredEyes);
+        recoloredEyes = null;
+
+        if (recolorEyes && eyesRenderer.sprite != null)
+        {
+            recoloredEyes = SpriteRecolor.Create(eyesRenderer.sprite, color, eyesDarkest);
+            if (recoloredEyes != null)
+            {
+                eyesRenderer.sprite = recoloredEyes;
+                eyesRenderer.color = Color.white; // 이미 칠했으니 곱하지 않는다
+                return;
+            }
+        }
+        ColorApply(eyesRenderer, color); // 실패하면 기존 방식(곱하기)
+    }
+
+    private void OnDestroy()
+    {
+        SpriteRecolor.Release(recoloredEyes);
+    }
+
+    private static void ColorApply(SpriteRenderer partsRenderer, Color color)
+    {
+        if (partsRenderer != null) partsRenderer.color = color;
     }
 
     public void PartsApply(int hairIndex, int leafIndex, int clothesIndex, int eyesIndex) // 부위별 스프라이트 적용

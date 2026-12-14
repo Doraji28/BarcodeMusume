@@ -12,7 +12,27 @@ public class DorajiParts : MonoBehaviour
     [SerializeField] private MusumeParts musumeOB;
     [SerializeField] private bool completeDoraji = true;
 
+    [Header("바코드 색상 적용")]
+    [SerializeField] private SpriteRenderer[] leafTintRenderers;   // 이파리 색으로 칠할 부분
+    [SerializeField] private SpriteRenderer[] flowerTintRenderers; // 꽃 → 나중에 머리카락 색이 된다
+
     private bool complete = false;
+
+    public void ApplyGenes(MusumeGenes genes) // 바코드 유전자 색상 적용
+    {
+        if (genes == null) return;
+        Tint(leafTintRenderers, genes.leafColor);
+        Tint(flowerTintRenderers, genes.hairColor);
+    }
+
+    private static void Tint(SpriteRenderer[] renderers, Color color)
+    {
+        if (renderers == null) return;
+        foreach (var r in renderers)
+        {
+            if (r != null) r.color = color;
+        }
+    }
 
     private void OnEnable()
     {
@@ -48,7 +68,7 @@ public class DorajiParts : MonoBehaviour
         if (musumeOB != null)
         {
             musumeOB.gameObject.SetActive(true);
-            musumeOB.GetRandomMusume();
+            if (!musumeOB.HasGenes) musumeOB.GetRandomMusume(); // 바코드 없이 테스트할 때만 랜덤
         }
 
         if (completeDoraji)

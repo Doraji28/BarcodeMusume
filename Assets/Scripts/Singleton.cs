@@ -30,6 +30,10 @@ public abstract class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 
     protected virtual void Awake()
     {
+        // 도메인 리로드를 끈 상태(Enter Play Mode Options)에서는 static 값이 이전 Play에서 그대로 남는다.
+        // 이전 Play 종료 때 true가 된 값을 새 Play 시작 때 되돌린다.
+        _isQuitting = false;
+
         if (_instance == null)
         {
             _instance = this as T;
